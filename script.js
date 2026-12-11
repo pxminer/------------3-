@@ -173,7 +173,7 @@ if (ba) {
   }
 }
 
-if (canAnimate) {
+if (canAnimate) try {
   // заголовки секцій: по рядках
   $$('.sec-title').forEach((t) => gsap.from($$('.line__in', t), {
     yPercent: 115, autoAlpha: 0, duration: 1.2, stagger: 0.12,
@@ -182,7 +182,7 @@ if (canAnimate) {
 
   // послуги, майстри, блок до/після: картки зі stagger
   ['.svc', '.master', '.ba-wrap'].forEach((sel) => {
-    gsap.set(sel, { y: 36 });
+    gsap.set(sel, { y: 36, autoAlpha: 0 }); // ховає JS, тож без JS картки видно
     ScrollTrigger.batch(sel, {
       start: 'top 90%', once: true,
       onEnter: (els) => gsap.to(els, { y: 0, autoAlpha: 1, duration: 1, stagger: 0.12 }),
@@ -198,14 +198,16 @@ if (canAnimate) {
     });
   });
 
-  // роботи: шторка clip-path + легкий zoom фото
-  $$('.work figure').forEach((f) => ScrollTrigger.create({
-    trigger: f, start: 'top 88%', once: true,
-    onEnter: () => {
-      gsap.fromTo(f, { clipPath: 'inset(0% 0% 100% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.4, ease: 'power3.inOut' });
-      gsap.fromTo($('img', f), { scale: 1.3 }, { scale: 1, duration: 1.8 });
-    },
-  }));
+  // роботи: картка плавно з'являється, фото відкривається шторкою всередині темної рамки
+  gsap.set('.work', { y: 30, autoAlpha: 0 });
+  gsap.set('.work__frame img', { clipPath: 'inset(0% 0% 100% 0%)', scale: 1.25, transition: 'none' });
+  ScrollTrigger.batch('.work', {
+    start: 'top 94%', once: true,
+    onEnter: (els) => els.forEach((w, i) => {
+      gsap.to(w, { y: 0, autoAlpha: 1, duration: 0.9, delay: i * 0.1 });
+      gsap.to($('.work__frame img', w), { clipPath: 'inset(0% 0% 0% 0%)', scale: 1, duration: 1.4, delay: i * 0.1, ease: 'power3.inOut', clearProps: 'clipPath,transform,transition' });
+    }),
+  });
 
   // майстри: 3D-tilt за мишею, на телефоні легкий нахил під пальцем
   $$('.master').forEach((card) => {
@@ -226,7 +228,21 @@ if (canAnimate) {
     ['pointerleave', 'pointerup', 'pointercancel'].forEach((n) => card.addEventListener(n, reset));
   });
 
-  addEventListener('load', () => ScrollTrigger.refresh());
+  // страховка: якщо тригер не спрацював (швидкий скрол, пізнє завантаження), елемент у кадрі все одно з'явиться
+  const rescue = () => $$('.sec-title .line__in, .svc, .master, .ba-wrap, .work').forEach((el) => {
+    const r = el.getBoundingClientRect();
+    if (r.top > innerHeight || r.bottom < 0 || gsap.isTweening(el) || +gsap.getProperty(el, 'opacity') > 0.01) return;
+    gsap.to(el, { y: 0, yPercent: 0, autoAlpha: 1, duration: 0.6, overwrite: 'auto' });
+    const img = $('.work__frame img', el);
+    if (img) gsap.to(img, { clipPath: 'inset(0% 0% 0% 0%)', scale: 1, duration: 0.6, overwrite: 'auto', clearProps: 'clipPath,transform,transition' });
+  });
+  ScrollTrigger.addEventListener('scrollEnd', rescue);
+  addEventListener('load', () => { ScrollTrigger.refresh(); setTimeout(rescue, 1500); });
+} catch (err) {
+  // анімації не завантажились або впали: показуємо все без них
+  console.error('[BLACKLINE] Збій анімацій, контент показано без них:', err);
+  root.classList.remove('js');
+  gsap.set('.sec-title .line__in, .svc, .master, .ba-wrap, .work, .work__frame img', { clearProps: 'all' });
 }
 
 /* ---------- Фото: якщо файл не знайдено, показуємо заглушку з назвою файлу ---------- */
@@ -241,3 +257,6 @@ $$('img').forEach((img) => {
   if (img.complete && !img.naturalWidth && img.getAttribute('src')) miss();
   else img.addEventListener('error', miss, { once: true });
 });
+
+/* ---------- Дозавантажуємо lazy-фото після load, щоб при швидкому скролі не було порожніх місць ---------- */
+addEventListener('load', () => $$('img[loading="lazy"]').forEach((i) => (i.loading = 'eager')));

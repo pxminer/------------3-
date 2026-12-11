@@ -12,9 +12,8 @@
   /* текст */
   --text: #FEFEFE;
   --muted: #A4A09F;
-  /* світла секція (як білий блок "Featured Styles" у CUTTHEORY) */
-  --paper: #FEFEFE; --paper-2: #F8F8F8; --paper-line: #DFDFDF;
-  --ink: #171617; --ink-muted: #464646;
+  /* підзаголовок hero: світліший за --muted, контраст понад 4.5:1 на фото з градієнтом */
+  --hero-sub: #E6E3E2;
   /* акцент: у CUTTHEORY його немає, тому головна кнопка біла */
   --accent: #FEFEFE;
   --on-accent: #171617;
@@ -101,16 +100,16 @@ ul { list-style: none; padding: 0; }
 /* --- Hero --- */
 .hero { position: relative; isolation: isolate; overflow: hidden; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: flex-end; }
 .hero__media { position: absolute; inset: 0; z-index: -2; }
-.hero__img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 32%; filter: var(--photo-filter); transform-origin: 55% 40%; will-change: transform; }
-.hero__shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(var(--bg-rgb), .6) 0%, rgba(var(--bg-rgb), .1) 28%, rgba(var(--bg-rgb), .55) 58%, var(--bg) 100%), radial-gradient(120% 80% at 65% 30%, transparent 35%, rgba(var(--bg-rgb), .55) 100%); }
+.hero__img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 32%; filter: saturate(.92) contrast(1.04) brightness(.96); transform-origin: 55% 40%; will-change: transform; }
+.hero__shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(var(--bg-rgb), .42) 0%, rgba(var(--bg-rgb), 0) 24%, rgba(var(--bg-rgb), .08) 44%, rgba(var(--bg-rgb), .72) 72%, var(--bg) 100%); }
 .hero__ghost { position: absolute; z-index: -1; top: 16%; left: 0; white-space: nowrap; user-select: none; font: 600 clamp(7rem, 38vw, 30rem)/1 var(--ff-head); color: transparent; -webkit-text-stroke: 1px rgba(var(--text-rgb), .08); }
 .hero__inner { padding: calc(var(--hh) + 14vh) var(--gutter) 1.6rem; }
 .pill { display: inline-flex; align-items: center; gap: .55rem; margin-bottom: 1.2rem; padding: .45rem .95rem; font: 600 .72rem/1 var(--ff-body); letter-spacing: .08em; text-transform: uppercase; background: rgba(var(--bg-rgb), .55); border: 1px solid var(--line-strong); border-radius: var(--r-pill); }
 .pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--text); }
-.hero__title { font: 600 clamp(2.7rem, min(9.5vw, 13vh), 5.8rem)/1.06 var(--ff-head); }
+.hero__title { font: 600 clamp(2.7rem, min(9.5vw, 13vh), 5.8rem)/1.06 var(--ff-head); text-shadow: 0 2px 24px rgba(var(--bg-rgb), .45); }
 .line { display: block; overflow: hidden; padding: .04em 0 .1em; margin-bottom: -.06em; }
 .line__in { display: block; }
-.hero__sub { max-width: 42ch; margin-top: 1.2rem; font-size: 1rem; color: var(--muted); }
+.hero__sub { max-width: 42ch; margin-top: 1.2rem; font-size: 1rem; color: var(--hero-sub); text-shadow: 0 1px 14px rgba(var(--bg-rgb), .7); }
 .hero__cta { display: flex; flex-direction: column; gap: .8rem; margin-top: 1.8rem; }
 .strip { display: grid; grid-template-columns: 1fr 1fr; margin: 0 var(--gutter) calc(1.2rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
 .strip__item { display: flex; flex-direction: column; gap: .2rem; padding: 1rem 0 .4rem; }
@@ -128,7 +127,7 @@ ul { list-style: none; padding: 0; }
 @media (min-width: 900px) {
   /* вертикальне фото 736px на весь екран було б мильним: праворуч і розчиняється у фоні */
   .hero__media { left: auto; width: var(--hero-w); }
-  .hero__shade { background: linear-gradient(90deg, var(--bg) 0%, rgba(var(--bg-rgb), .55) 28%, transparent 60%), linear-gradient(180deg, rgba(var(--bg-rgb), .55) 0%, transparent 26%, transparent 64%, var(--bg) 100%); }
+  .hero__shade { background: linear-gradient(90deg, var(--bg) 0%, rgba(var(--bg-rgb), .55) 28%, transparent 60%), linear-gradient(180deg, rgba(var(--bg-rgb), .35) 0%, transparent 26%, transparent 64%, var(--bg) 100%); }
   .hero__inner { padding-bottom: 2.4rem; }
 }
 
@@ -174,8 +173,11 @@ ul { list-style: none; padding: 0; }
 /* --- Майстри: 3D-tilt --- */
 .masters { display: grid; gap: 1.5rem; perspective: 1000px; }
 .master { position: relative; transform-style: preserve-3d; touch-action: pan-y; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); }
-.master__photo { aspect-ratio: 4 / 5; margin: .6rem .6rem 0; border-radius: 12px; transform: translateZ(30px); box-shadow: 0 24px 48px rgba(0, 0, 0, .5); }
-.master__body { display: flex; flex-direction: column; gap: .2rem; padding: 1.3rem 1.4rem 1.5rem; }
+.master__photo { aspect-ratio: 4 / 5; margin: .6rem .6rem 0; border-radius: 12px; box-shadow: 0 10px 24px rgba(0, 0, 0, .4); }
+/* текст завжди над фото: відступ, власний шар і темний градієнт під ім'ям */
+.master__body { position: relative; z-index: 1; display: flex; flex-direction: column; gap: .2rem; padding: 1.7rem 1.4rem 1.5rem; background: linear-gradient(180deg, #0B0B0B 0%, var(--surface) 60%); border-radius: 0 0 calc(var(--r-card) - 1px) calc(var(--r-card) - 1px); }
+@media (hover: hover) and (pointer: fine) { .master__photo { transform: translateZ(24px); } .master__body { transform: translateZ(36px); } }
+@media (hover: none), (pointer: coarse) { .masters { perspective: none; } .master { transform-style: flat; } }
 .master h3 { font: 500 1.75rem/1.15 var(--ff-head); }
 .master__role { font-size: .95rem; color: var(--text); }
 .master__exp { margin-bottom: 1rem; font-size: .85rem; color: var(--muted); }
@@ -184,17 +186,16 @@ ul { list-style: none; padding: 0; }
 .master.is-tilt .master__glare { opacity: 1; }
 @media (min-width: 768px) { .masters { grid-template-columns: repeat(3, 1fr); gap: 2rem; } }
 
-/* --- Роботи: світла секція, як у CUTTHEORY. Токени перевизначені локально --- */
-#works { --bg: var(--paper); --surface: var(--paper-2); --text: var(--ink); --muted: var(--ink-muted); --line: var(--paper-line); --line-strong: var(--paper-line); --text-rgb: 23, 22, 23; background: var(--paper); color: var(--text); }
+/* --- Роботи: темна секція в стилі решти сайту --- */
+#works { border-top: 1px solid var(--line); }
 .works-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .9rem; }
 .work figure { margin: 0; border-radius: 14px; overflow: hidden; }
-.work__frame { aspect-ratio: 4 / 5; }
+.work__frame { aspect-ratio: 4 / 5; background: var(--surface-2); }
 .work__frame img { transition: transform 1.2s var(--out); }
 .work figcaption { padding: .9rem 1rem 1rem; font: 500 1.05rem/1.2 var(--ff-head); }
-.work:nth-child(3n + 1) figcaption { background: var(--panel); color: #FEFEFE; }
-.work:nth-child(3n + 2) figcaption { background: var(--paper-2); color: var(--ink); border: 1px solid var(--paper-line); border-top: 0; border-radius: 0 0 14px 14px; }
-.work:nth-child(3n) figcaption { background: var(--ink); color: #FEFEFE; }
-.js .work figure { clip-path: inset(0 0 100% 0); }
+.work:nth-child(3n + 1) figcaption { background: var(--panel); color: var(--text); }
+.work:nth-child(3n + 2) figcaption { background: var(--surface); color: var(--text); border: 1px solid var(--line); border-top: 0; border-radius: 0 0 14px 14px; }
+.work:nth-child(3n) figcaption { background: var(--surface-3); color: var(--text); }
 @media (hover: hover) { .work__frame:hover img { transform: scale(1.06); } }
 @media (min-width: 900px) { .works-grid { grid-template-columns: repeat(3, 1fr); gap: 2rem; } .work:nth-child(3n + 2) { margin-top: 3rem; } }
 
@@ -213,7 +214,8 @@ ul { list-style: none; padding: 0; }
 @media (min-width: 900px) { .ba-wrap { grid-template-columns: 1fr 1fr; gap: 5rem; } .ba { margin-inline: 0 auto; } }
 
 /* початкові стани анімацій (лише з JS) */
-.js :is(.hero__media, .logo, .header__cta, .burger, .hero .pill, .line__in, .hero__sub, .hero__cta, .strip__item, .sec-title .line__in, .svc, .master, .ba-wrap) { visibility: hidden; }
+.js :is(.hero__media, .logo, .header__cta, .burger, .hero .pill, .line__in, .hero__sub, .hero__cta, .strip__item) { visibility: hidden; animation: bl-failsafe 0s linear 6s forwards; }
+@keyframes bl-failsafe { to { visibility: visible; } } /* страховка: якщо скрипт не відпрацював, контент з'явиться сам */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
   .marquee__track { animation: none; }
