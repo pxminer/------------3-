@@ -1,9 +1,118 @@
 /* ===== BLACKLINE · script.js (ES module) · етап 1 =====
    Lenis + GSAP/ScrollTrigger беруться з CDN (глобальні змінні, див. index.html) */
 
+function boot() {
 const root = document.documentElement;
 const $ = (s, c = document) => c.querySelector(s);
 const $$ = (s, c = document) => [...c.querySelectorAll(s)];
+
+/* ===== ЕТАП 3: онлайн-запис (слухає book:open, зберігає запис у localStorage) ===== */
+function initBooking() {
+  const box = $('#bk'), flow = $('#bk-flow'), mine = $('#bk-mine');
+  if (!box || !flow || !mine) return;
+  const KEY = 'blackline:booking';
+  const SV = { cut: ['Чоловіча стрижка', 600, 45], beard: ['Борода', 400, 30], combo: ['Комплекс', 900, 75], royal: ['Королівське гоління', 550, 40], kids: ['Дитяча стрижка', 400, 30] };
+  const MS = { artem: ['Артем Корецький', 'Фейди й класичні стрижки'], danylo: ['Данило Мельник', 'Борода й королівське гоління'], maksym: ['Максим Остапенко', 'Укладка й текстурні стрижки'] };
+  const STEPS = ['Послуга', 'Майстер', 'Дата й час', 'Контакти'];
+  const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const load = () => { try { const b = JSON.parse(localStorage.getItem(KEY)); return b && SV[b.service] && MS[b.master] && b.date && b.time ? b : null; } catch { return null; } };
+  const store = (b) => { try { b ? localStorage.setItem(KEY, JSON.stringify(b)) : localStorage.removeItem(KEY); } catch { /* приватний режим */ } };
+
+  const pad = (n) => String(n).padStart(2, '0');
+  const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const parse = (v) => { const [y, m, d] = v.split('-').map(Number); return new Date(y, m - 1, d); };
+  const days = () => Array.from({ length: 14 }, (_, i) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + i); return d; });
+  const fmtShort = (d) => d.toLocaleDateString('uk-UA', { weekday: 'short', day: 'numeric', month: 'short' });
+  const fmtLong = (v) => parse(v).toLocaleDateString('uk-UA', { weekday: 'long', day: 'numeric', month: 'long' });
+  const slots = Array.from({ length: 21 }, (_, i) => `${pad(10 + (i >> 1))}:${i % 2 ? '30' : '00'}`); // 10:00–20:00
+  // демо-зайнятість: стабільно для пари день+час+майстер
+  const busy = (d, t, m) => [...(d + t + m)].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 4 === 0;
+  const past = (d, t) => { const [h, mi] = t.split(':').map(Number); const x = parse(d); x.setHours(h, mi); return x < new Date(Date.now() + 30 * 60000); };
+
+  let saved = load(), just = false;
+  const s = { step: saved ? 0 : 1, service: null, master: null, date: null, time: null, name: '', phone: '', err: '' };
+
+  const opt = (act, v, on, title, sub = '', dis = false, sm = false) =>
+    `<button type="button" class="bk__opt${sm ? ' bk__opt--sm' : ''}" data-act="${act}" data-v="${v}" aria-pressed="${on}"${dis ? ' disabled' : ''}><b>${title}</b>${sub ? `<span>${sub}</span>` : ''}</button>`;
+  const summary = () => `<ul class="bk__sum"><li>${SV[s.service][0]}, ${SV[s.service][1]} ₴</li><li>Майстер: ${MS[s.master][0]}</li><li>${fmtLong(s.date)}, ${s.time}</li></ul>`;
+
+  const view = () => {
+    const bar = `<ol class="bk__bar" aria-label="Кроки запису">${STEPS.map((n, i) => { const k = i + 1; return `<li><button type="button" class="${k === s.step ? 'is-on' : k < s.step ? 'is-done' : ''}" data-act="goto" data-v="${k}"${k >= s.step ? ' disabled' : ''}${k === s.step ? ' aria-current="step"' : ''}>${k}. ${n}</button></li>`; }).join('')}</ol>`;
+    let body = '';
+    if (s.step === 1) body = `<h3 tabindex="-1">Оберіть послугу</h3><div class="bk__grid">${Object.entries(SV).map(([k, [n, p, t]]) => opt('service', k, s.service === k, n, `${t} хв · ${p} ₴`)).join('')}</div>`;
+    if (s.step === 2) body = `<h3 tabindex="-1">Оберіть майстра</h3><div class="bk__grid">${Object.entries(MS).map(([k, [n, r]]) => opt('master', k, s.master === k, n, r)).join('')}</div>`;
+    if (s.step === 3) {
+      body = `<h3 tabindex="-1">Дата й час</h3><div class="bk__grid bk__grid--d">${days().map((d) => opt('date', iso(d), s.date === iso(d), fmtShort(d), '', false, true)).join('')}</div>`;
+      body += s.date
+        ? `<div class="bk__grid bk__grid--t">${slots.map((t) => opt('time', t, s.time === t, t, '', busy(s.date, t, s.master) || past(s.date, t), true)).join('')}</div>`
+        : '<p class="hint">Спершу оберіть день.</p>';
+      body += `<div class="bk__actions"><button type="button" class="btn btn--ghost" data-act="back">Назад</button><button type="button" class="btn" data-act="next"${s.date && s.time ? '' : ' disabled'}>Далі</button></div>`;
+    }
+    if (s.step === 4) body = `<h3 tabindex="-1">Ваші контакти</h3>${summary()}<form class="bk__form" novalidate>
+      <label>Ім'я<input name="fname" autocomplete="name" placeholder="Як до вас звертатись" value="${esc(s.name)}"></label>
+      <label>Телефон<input name="fphone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+380 50 123 45 67" value="${esc(s.phone)}"></label>
+      <p class="bk__err" role="alert">${esc(s.err)}</p>
+      <div class="bk__actions"><button type="button" class="btn btn--ghost" data-act="back">Назад</button><button type="submit" class="btn">Підтвердити запис</button></div></form>`;
+    return bar + body;
+  };
+
+  const card = () => !saved ? '' : `<div class="bk__card" role="status"><h3>Ваш запис</h3>${just ? '<p class="bk__ok">Запис підтверджено. Чекаємо вас!</p>' : ''}<ul class="bk__sum"><li>${SV[saved.service][0]}, ${SV[saved.service][1]} ₴</li><li>Майстер: ${MS[saved.master][0]}</li><li>${fmtLong(saved.date)}, ${saved.time}</li><li>${esc(saved.name)}, ${esc(saved.phone)}</li></ul><div class="bk__actions"><button type="button" class="btn btn--sm" data-act="new">Новий запис</button><button type="button" class="btn btn--sm btn--ghost" data-act="cancel">Скасувати запис</button></div></div>`;
+
+  // focus: undefined = не чіпати, 'h' = заголовок кроку, [act, v] = повернути фокус на кнопку
+  const draw = (focus) => {
+    mine.innerHTML = card();
+    flow.hidden = !s.step;
+    flow.innerHTML = s.step ? view() : '';
+    if (focus === 'h') $('h3', flow)?.focus({ preventScroll: true });
+    else if (focus) $(`[data-act="${focus[0]}"][data-v="${focus[1]}"]`, flow)?.focus({ preventScroll: true });
+  };
+
+  box.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-act]');
+    if (!b || b.disabled) return;
+    const a = b.dataset.act, v = b.dataset.v;
+    if (a === 'service') { s.service = v; s.step = s.master ? 3 : 2; draw('h'); }
+    else if (a === 'master') { if (s.master !== v) s.date = s.time = null; s.master = v; s.step = 3; draw('h'); }
+    else if (a === 'date') { s.date = v; s.time = null; draw([a, v]); }
+    else if (a === 'time') { s.time = v; draw([a, v]); }
+    else if (a === 'next') { s.step = 4; draw('h'); }
+    else if (a === 'back') { s.step = Math.max(1, s.step - 1); draw('h'); }
+    else if (a === 'goto') { s.step = +v; draw('h'); }
+    else if (a === 'new') { just = false; s.step = 1; draw('h'); }
+    else if (a === 'cancel') { saved = null; just = false; store(null); s.step = 1; draw(); }
+  });
+
+  box.addEventListener('input', (e) => {
+    if (e.target.name === 'fname') s.name = e.target.value;
+    if (e.target.name === 'fphone') s.phone = e.target.value;
+  });
+
+  box.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const f = e.target, name = f.elements.fname.value.trim(), phone = f.elements.fphone.value.trim();
+    const fail = (msg, el) => { s.err = msg; $('.bk__err', f).textContent = msg; el.focus(); };
+    if (name.length < 2) return fail("Вкажіть ім'я (мінімум 2 символи).", f.elements.fname);
+    if (phone.replace(/\D/g, '').length < 10) return fail('Вкажіть телефон повністю (мінімум 10 цифр).', f.elements.fphone);
+    saved = { service: s.service, master: s.master, date: s.date, time: s.time, name, phone };
+    store(saved);
+    just = true;
+    Object.assign(s, { step: 0, service: null, master: null, date: null, time: null, name: '', phone: '', err: '' });
+    draw();
+    $('.bk__card', mine)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  });
+
+  // усі кнопки "Записатися" (data-book) приходять сюди з делегованого обробника нижче
+  document.addEventListener('book:open', (e) => {
+    const { service, master } = e.detail || {};
+    if (SV[service]) s.service = service;
+    if (MS[master]) { if (s.master !== master) s.date = s.time = null; s.master = master; }
+    if (service || master || !s.step) s.step = !s.service ? 1 : !s.master ? 2 : 3;
+    draw('h');
+  });
+
+  draw();
+}
+try { initBooking(); } catch (err) { console.error('[BLACKLINE] Запис не ініціалізовано:', err); }
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -32,17 +141,17 @@ const burger = $('.burger');
 const nav = $('#nav');
 
 const setMenu = (open) => {
-  nav.classList.toggle('is-open', open);
+  nav?.classList.toggle('is-open', open);
   root.classList.toggle('menu-open', open);
-  burger.setAttribute('aria-expanded', String(open));
-  burger.setAttribute('aria-label', open ? 'Закрити меню' : 'Відкрити меню');
+  burger?.setAttribute('aria-expanded', String(open));
+  burger?.setAttribute('aria-label', open ? 'Закрити меню' : 'Відкрити меню');
   open ? lenis?.stop() : lenis?.start();
 };
-burger.addEventListener('click', () => setMenu(burger.getAttribute('aria-expanded') !== 'true'));
+burger?.addEventListener('click', () => setMenu(burger.getAttribute('aria-expanded') !== 'true'));
 addEventListener('keydown', (e) => e.key === 'Escape' && setMenu(false));
 matchMedia('(min-width: 900px)').addEventListener('change', (e) => e.matches && setMenu(false));
 
-const onScroll = () => header.classList.toggle('is-scrolled', scrollY > 40);
+const onScroll = () => header?.classList.toggle('is-scrolled', scrollY > 40);
 addEventListener('scroll', onScroll, { passive: true });
 onScroll();
 
@@ -53,10 +162,13 @@ document.addEventListener('click', (e) => {
   if (!target) return; // секція ще не додана (етапи 2–4)
   e.preventDefault();
   setMenu(false);
-  const offset = a.getAttribute('href') === '#top' ? 0 : -header.offsetHeight;
-  lenis
-    ? lenis.scrollTo(target, { offset, duration: 1.4, easing: (t) => 1 - Math.pow(1 - t, 3) })
-    : target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
+  const offset = a.getAttribute('href') === '#top' ? 0 : -(header?.offsetHeight || 80);
+  try {
+    if (!lenis) throw 0; // Lenis не завантажився: нативна прокрутка (offset дає scroll-margin-top у CSS)
+    lenis.scrollTo(target, { offset, duration: 1.4, easing: (t) => 1 - Math.pow(1 - t, 3) });
+  } catch {
+    target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
+  }
 });
 
 // Усі кнопки "Записатися" мають data-book (+ data-service / data-master).
@@ -111,7 +223,7 @@ if (canAnimate) {
 }
 
 /* ---------- Курсор, "ліхтарик", magnetic (тільки миша) ---------- */
-if (canAnimate && fine) {
+if (canAnimate && fine && $('.cursor') && $('.spot')) {
   root.classList.add('has-cursor');
   const cur = $('.cursor'), spot = $('.spot');
   gsap.set([cur, spot], { xPercent: -50, yPercent: -50 });
@@ -260,3 +372,9 @@ $$('img').forEach((img) => {
 
 /* ---------- Дозавантажуємо lazy-фото після load, щоб при швидкому скролі не було порожніх місць ---------- */
 addEventListener('load', () => $$('img[loading="lazy"]').forEach((i) => (i.loading = 'eager')));
+
+}
+
+// ініціалізація після готовності DOM
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+else boot();
