@@ -49,8 +49,8 @@ function initBooking() {
       body += `<div class="bk__actions"><button type="button" class="btn btn--ghost" data-act="back">Назад</button><button type="button" class="btn" data-act="next"${s.date && s.time ? '' : ' disabled'}>Далі</button></div>`;
     }
     if (s.step === 4) body = `<h3 tabindex="-1">Ваші контакти</h3>${summary()}<form class="bk__form" novalidate>
-      <label>Ім'я<input name="fname" autocomplete="name" placeholder="Як до вас звертатись" value="${esc(s.name)}"></label>
-      <label>Телефон<input name="fphone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+380 50 123 45 67" value="${esc(s.phone)}"></label>
+      <label>Ім'я<input name="client-name" autocomplete="off" placeholder="Як до вас звертатись" value="${esc(s.name)}"></label>
+      <label>Телефон<input name="client-phone" type="tel" inputmode="tel" autocomplete="off" placeholder="+380 50 123 45 67" value="${esc(s.phone)}"></label>
       <p class="bk__err" role="alert">${esc(s.err)}</p>
       <div class="bk__actions"><button type="button" class="btn btn--ghost" data-act="back">Назад</button><button type="submit" class="btn">Підтвердити запис</button></div></form>`;
     return bar + body;
@@ -83,16 +83,16 @@ function initBooking() {
   });
 
   box.addEventListener('input', (e) => {
-    if (e.target.name === 'fname') s.name = e.target.value;
-    if (e.target.name === 'fphone') s.phone = e.target.value;
+    if (e.target.name === 'client-name') s.name = e.target.value;
+    if (e.target.name === 'client-phone') s.phone = e.target.value;
   });
 
   box.addEventListener('submit', (e) => {
     e.preventDefault();
-    const f = e.target, name = f.elements.fname.value.trim(), phone = f.elements.fphone.value.trim();
+    const f = e.target, name = f.elements['client-name'].value.trim(), phone = f.elements['client-phone'].value.trim();
     const fail = (msg, el) => { s.err = msg; $('.bk__err', f).textContent = msg; el.focus(); };
-    if (name.length < 2) return fail("Вкажіть ім'я (мінімум 2 символи).", f.elements.fname);
-    if (phone.replace(/\D/g, '').length < 10) return fail('Вкажіть телефон повністю (мінімум 10 цифр).', f.elements.fphone);
+    if (name.length < 2) return fail("Вкажіть ім'я (мінімум 2 символи).", f.elements['client-name']);
+    if (phone.replace(/\D/g, '').length < 10) return fail('Вкажіть телефон повністю (мінімум 10 цифр).', f.elements['client-phone']);
     saved = { service: s.service, master: s.master, date: s.date, time: s.time, name, phone };
     store(saved);
     just = true;
